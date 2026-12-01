@@ -2,6 +2,7 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
 import { auth } from "../src/lib/auth.js";
+import { CardModel } from "../src/models/Card.js";
 
 function loggedInAs(id: string) {
   vi.spyOn(auth.api, "getSession").mockResolvedValue({
@@ -22,8 +23,9 @@ describe("route protection", () => {
 
   it("lets a logged-in user reach /api/cards", async () => {
     loggedInAs("user-1");
+    vi.spyOn(CardModel, "find").mockReturnValue({ sort: vi.fn().mockResolvedValue([]) } as never);
     const response = await request(app).get("/api/cards");
-    expect(response.status).not.toBe(401);
+    expect(response.status).toBe(200);
   });
 
   it("keeps /api/health public", async () => {
