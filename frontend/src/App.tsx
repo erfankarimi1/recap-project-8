@@ -1,11 +1,15 @@
 import './App.css';
 import {authClient} from "./components/auth-client";
 import {useEffect, useState} from "react";
+import {useSWRConfig} from "swr";
+import CardForm from "./components/CardForm";
+import CardList, {CARDS_KEY} from "./components/CardList";
 import type { Me } from "./types/types";
 
 function App() {
   const [me, setMe] = useState<Me | null>(null);
   const {data: session, isPending, error} = authClient.useSession();
+  const {mutate} = useSWRConfig();
 
   const userId = session?.user.id;
 
@@ -65,15 +69,24 @@ function App() {
   }
 
   return (
-    <main className="auth">
-      <section className="auth-card">
-        <h1>FlashCard App</h1>
-        {session.user.image && <img className="avatar" src={session.user.image} alt="" />}
-        <h2 className="username">{session.user.name}</h2>
-        {me && <p className="tagline">Joined since: {new Date(me.createdAt).toLocaleDateString()}</p>}
-        <button className="btn-secondary" onClick={logout}>Log out</button>
-      </section>
-    </main>
+    <div className="app">
+      <header className="app-header">
+        <h1 className="app-title">FlashCards</h1>
+        <div className="app-user">
+          {session.user.image && <img className="avatar-sm" src={session.user.image} alt="" />}
+          <span className="username">{session.user.name}</span>
+          {me && <span className="joined">since {new Date(me.createdAt).toLocaleDateString()}</span>}
+          <button className="btn-secondary" onClick={logout}>Log out</button>
+        </div>
+      </header>
+      <main className="app-main">
+        <CardForm onCreated={() => mutate(CARDS_KEY)} />
+        <section>
+          <h2>Your cards</h2>
+          <CardList />
+        </section>
+      </main>
+    </div>
   );
 }
 
