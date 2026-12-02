@@ -27,6 +27,12 @@ export async function createCard(card: NewCard): Promise<Card> {
   return response.json();
 }
 
+// DELETE answers 204 without a body, so there is nothing to parse.
+export async function deleteCard(id: string): Promise<void> {
+  const response = await fetch(`/api/cards/${id}`, { method: "DELETE" });
+  if (!response.ok) throw await failure(response);
+}
+
 // PUT replaces all four fields, so a "known" checkbox sends the current text too.
 export async function updateCard(id: string, card: Omit<Card, "id">): Promise<Card> {
   const response = await fetch(`/api/cards/${id}`, {

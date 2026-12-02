@@ -721,6 +721,76 @@
   font-size: 15px;
 }
 
+/* Delete with confirmation */
+.card-links,
+.delete-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.delete-confirm {
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.btn-link-danger {
+  color: #b42318;
+}
+
+.btn-link-danger:hover {
+  background: #fef3f2;
+}
+
+.btn-danger {
+  min-height: 32px;
+  padding: 0 12px;
+  font: 600 14px var(--sans);
+  color: #fff;
+  background: #b42318;
+  border: 1px solid #b42318;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #912018;
+}
+
+.btn-danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-danger:focus-visible {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-link-danger {
+    color: #fda29b;
+  }
+
+  .btn-link-danger:hover {
+    background: #2a1512;
+  }
+
+  .btn-danger {
+    color: #2a1512;
+    background: #fda29b;
+    border-color: #fda29b;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: #fecdca;
+  }
+}
+
 /* Progress page */
 .progress-card {
   display: grid;

@@ -113,3 +113,62 @@ describe("CardItem", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/card not found/i);
   });
 });
+
+describe("CardItem delete", () => {
+  // A real 204 has no body at all.
+  function stubDelete(response: Response) {
+    const fetchMock = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("asks for confirmation before deleting and sends nothing yet", async () => {
+    const fetchMock = stubDelete(new Response(null, { status: 204 }));
+    render(<CardItem card={card} onChanged={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /^delete$/i }));
+
+    expect(screen.getByText(/delete this card\?/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /yes, delete/i })).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the card and sends nothing when the confirmation is cancelled", async () => {
+    const fetchMock = stubDelete(new Response(null, { status: 204 }));
+    const onChanged = vi.fn();
+    render(<CardItem card={card} onChanged={onChanged} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /^delete$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
+
+    expect(screen.queryByText(/delete this card\?/i)).toBeNull();
+    expect(screen.getByText("What is CORS?")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it("sends DELETE /api/cards/:id when confirmed and refreshes the list", async () => {
+    const fetchMock = stubDelete(new Response(null, { status: 204 }));
+    const onChanged = vi.fn();
+    render(<CardItem card={card} onChanged={onChanged} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /^delete$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /yes, delete/i }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalledOnce());
+    expect(fetchMock).toHaveBeenCalledWith("/api/cards/abc", expect.objectContaining({ method: "DELETE" }));
+  });
+
+  it("shows the API's message and keeps the card when the delete fails", async () => {
+    stubDelete(new Response(JSON.stringify({ error: "Card not found" }), { status: 404, headers: { "Content-Type": "application/json" } }));
+    const onChanged = vi.fn();
+    render(<CardItem card={card} onChanged={onChanged} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /^delete$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /yes, delete/i }));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/card not found/i);
+    expect(onChanged).not.toHaveBeenCalled();
+    expect(screen.getByText("What is CORS?")).toBeTruthy();
+  });
+});
