@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { updateCard } from "../api/cards";
+import { deleteCard, updateCard } from "../api/cards";
 import type { Card } from "../types/types";
 
 type Props = { card: Card; onChanged: () => void };
@@ -11,6 +11,7 @@ function CardItem({ card, onChanged }: Props) {
   const [topic, setTopic] = useState(card.topic);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   // Runs one PUT with all four fields and refreshes the list on success.
   async function save(changes: Omit<Card, "id">) {
@@ -23,6 +24,20 @@ function CardItem({ card, onChanged }: Props) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    setError(null);
+    setSaving(true);
+    try {
+      await deleteCard(card.id);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+      setConfirmingDelete(false);
     } finally {
       setSaving(false);
     }
@@ -97,9 +112,26 @@ function CardItem({ card, onChanged }: Props) {
           </label>
           {card.topic && <span className="card-topic">{card.topic}</span>}
         </div>
-        <button className="btn-link" onClick={startEditing}>
-          Edit
-        </button>
+        {confirmingDelete ? (
+          <div className="delete-confirm">
+            <span>Delete this card?</span>
+            <button className="btn-danger" onClick={handleDelete} disabled={saving}>
+              Yes, delete
+            </button>
+            <button className="btn-link" onClick={() => setConfirmingDelete(false)}>
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <div className="card-links">
+            <button className="btn-link" onClick={startEditing}>
+              Edit
+            </button>
+            <button className="btn-link btn-link-danger" onClick={() => setConfirmingDelete(true)}>
+              Delete
+            </button>
+          </div>
+        )}
       </div>
       {error && (
         <p className="form-error" role="alert">
