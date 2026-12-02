@@ -22,11 +22,35 @@ function lastRequest(fetchMock: ReturnType<typeof vi.fn>) {
 }
 
 describe("CardItem", () => {
-  it("shows the question, answer and topic", () => {
+  it("shows the question and topic, and hides the answer until the card is clicked", async () => {
     render(<CardItem card={card} onChanged={vi.fn()} />);
     expect(screen.getByText("What is CORS?")).toBeTruthy();
-    expect(screen.getByText("Cross-Origin Resource Sharing")).toBeTruthy();
     expect(screen.getByText("web")).toBeTruthy();
+
+    // the answer is in the page for the flip animation, but hidden from view and screen readers
+    const answer = screen.getByText("Cross-Origin Resource Sharing");
+    expect(answer.closest("[aria-hidden]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("button", { name: /show answer/i }).getAttribute("aria-expanded")).toBe("false");
+
+    await userEvent.click(screen.getByRole("button", { name: /show answer/i }));
+
+    expect(answer.closest("[aria-hidden]")?.getAttribute("aria-hidden")).toBe("false");
+    expect(screen.getByRole("button", { name: /show question/i }).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("flips back to the question on a second click", async () => {
+    render(<CardItem card={card} onChanged={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: /show answer/i }));
+    await userEvent.click(screen.getByRole("button", { name: /show question/i }));
+    expect(screen.getByRole("button", { name: /show answer/i }).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("does not flip when Known, Edit or Delete is used", async () => {
+    stubFetch(200, { ...card, known: true });
+    render(<CardItem card={card} onChanged={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: /^delete$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+    expect(screen.getByRole("button", { name: /show answer/i }).getAttribute("aria-expanded")).toBe("false");
   });
 
   it("marks the card as known by sending the current text with known: true", async () => {
