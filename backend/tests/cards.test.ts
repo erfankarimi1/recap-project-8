@@ -220,7 +220,3 @@ describe("DELETE /api/cards/:id", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 });
-
-describe("cards API (ticket 7)", () => {
-  it.todo("answers 404 for the card of another user");
-});
