@@ -1,8 +1,10 @@
+import CardList from "../components/CardList";
+
 function LearningPage() {
-  // The list of cards you are still learning comes in issue #16.
   return (
     <section>
       <h2>Learning</h2>
+      <CardList filter="learning" />
     </section>
   );
 }

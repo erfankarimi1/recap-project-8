@@ -6,11 +6,11 @@ import CardList from "./CardList";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function renderList() {
+function renderList(filter?: "all" | "learning" | "mastered") {
   // fresh SWR cache per test, no automatic retries
   return render(
     <SWRConfig value={{ provider: () => new Map(), shouldRetryOnError: false, dedupingInterval: 0 }}>
-      <CardList />
+      <CardList filter={filter} />
     </SWRConfig>,
   );
 }
@@ -76,5 +76,58 @@ describe("CardList", () => {
       expect((screen.getByRole("checkbox", { name: /known/i }) as HTMLInputElement).checked).toBe(true);
     });
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("CardList filters", () => {
+  const learning = { ...card, id: "1", question: "Still learning this" };
+  const mastered = { ...card, id: "2", question: "Already know this", known: true };
+
+  it("shows only cards that are not known in the learning view", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, [learning, mastered])));
+    renderList("learning");
+    expect(await screen.findByText("Still learning this")).toBeTruthy();
+    expect(screen.queryByText("Already know this")).toBeNull();
+  });
+
+  it("shows only known cards in the mastered view", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, [learning, mastered])));
+    renderList("mastered");
+    expect(await screen.findByText("Already know this")).toBeTruthy();
+    expect(screen.queryByText("Still learning this")).toBeNull();
+  });
+
+  it("shows every card in the default view", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, [learning, mastered])));
+    renderList();
+    expect(await screen.findByText("Still learning this")).toBeTruthy();
+    expect(screen.getByText("Already know this")).toBeTruthy();
+  });
+
+  it("has its own empty message in each view", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, [mastered])));
+    renderList("learning");
+    expect(await screen.findByText(/nothing to learn right now/i)).toBeTruthy();
+  });
+
+  it("has an empty message for the mastered view when no card is known", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, [learning])));
+    renderList("mastered");
+    expect(await screen.findByText(/no mastered cards yet/i)).toBeTruthy();
+  });
+
+  it("moves a card out of the learning view when it is marked as known", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, [learning])) // first load
+      .mockResolvedValueOnce(json(200, { ...learning, known: true })) // the PUT
+      .mockResolvedValueOnce(json(200, [{ ...learning, known: true }])); // reload after the PUT
+    vi.stubGlobal("fetch", fetchMock);
+    renderList("learning");
+
+    await userEvent.click(await screen.findByRole("checkbox", { name: /known/i }));
+
+    expect(await screen.findByText(/nothing to learn right now/i)).toBeTruthy();
+    expect(screen.queryByText("Still learning this")).toBeNull();
   });
 });

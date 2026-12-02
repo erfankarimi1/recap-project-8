@@ -1,12 +1,18 @@
-import useSWR from "swr";
-import { fetchCards } from "../api/cards";
+import { useCards } from "../hooks/useCards";
 import CardItem from "./CardItem";
-import type { Card } from "../types/types";
 
-export const CARDS_KEY = "/api/cards";
+export type CardFilter = "all" | "learning" | "mastered";
 
-function CardList() {
-  const { data: cards, error, isLoading, mutate } = useSWR<Card[]>(CARDS_KEY, fetchCards);
+type Props = { filter?: CardFilter };
+
+const emptyMessages: Record<CardFilter, { title: string; text: string }> = {
+  all: { title: "No cards yet", text: "Add your first one with the form above." },
+  learning: { title: "Nothing to learn right now", text: "Cards you have not marked as known will show up here." },
+  mastered: { title: "No mastered cards yet", text: "Tick Known on a card to move it here." },
+};
+
+function CardList({ filter = "all" }: Props) {
+  const { data, error, isLoading, mutate } = useCards();
 
   if (isLoading) {
     return <p className="status">Loading your cards...</p>;
@@ -25,11 +31,19 @@ function CardList() {
     );
   }
 
-  if (!cards || cards.length === 0) {
+  // Learning = not known, mastered = known. Filtering happens on the cards already loaded.
+  const cards = (data ?? []).filter((card) => {
+    if (filter === "learning") return !card.known;
+    if (filter === "mastered") return card.known;
+    return true;
+  });
+
+  if (cards.length === 0) {
+    const empty = emptyMessages[filter];
     return (
       <div className="empty-state">
-        <p className="empty-title">No cards yet</p>
-        <p>Add your first one with the form above.</p>
+        <p className="empty-title">{empty.title}</p>
+        <p>{empty.text}</p>
       </div>
     );
   }

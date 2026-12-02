@@ -1,6 +1,7 @@
 import { useSWRConfig } from "swr";
 import CardForm from "../components/CardForm";
-import CardList, { CARDS_KEY } from "../components/CardList";
+import CardList from "../components/CardList";
+import { CARDS_KEY } from "../hooks/useCards";
 
 function NewCardsPage() {
   const { mutate } = useSWRConfig();
