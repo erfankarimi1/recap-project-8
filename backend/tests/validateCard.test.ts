@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCard } from "../src/lib/validateCard.js";
+import { validateCard, validateCardUpdate } from "../src/lib/validateCard.js";
 import { toCard } from "../src/lib/toCard.js";
 
 const valid = { question: "What is CORS?", answer: "Cross-Origin Resource Sharing", topic: "web" };
@@ -58,6 +58,45 @@ describe("validateCard", () => {
       ok: true,
       card: { question: "q", answer: "a", topic: "t" },
     });
+  });
+});
+
+describe("validateCardUpdate", () => {
+  const validUpdate = { ...valid, known: true };
+
+  function updateErrorOf(body: unknown) {
+    const result = validateCardUpdate(body);
+    if (result.ok) throw new Error("expected an error");
+    return result.error;
+  }
+
+  it("accepts a full card with a boolean known", () => {
+    expect(validateCardUpdate(validUpdate)).toEqual({ ok: true, card: validUpdate });
+    expect(validateCardUpdate({ ...valid, known: false })).toMatchObject({ ok: true });
+  });
+
+  it("requires known to be true or false", () => {
+    expect(updateErrorOf(valid)).toMatch(/known/i);
+    expect(updateErrorOf({ ...valid, known: "yes" })).toMatch(/known/i);
+    expect(updateErrorOf({ ...valid, known: 1 })).toMatch(/known/i);
+    expect(updateErrorOf({ ...valid, known: null })).toMatch(/known/i);
+  });
+
+  it("still requires question and answer", () => {
+    expect(updateErrorOf({ ...validUpdate, question: "  " })).toMatch(/question is required/i);
+    expect(updateErrorOf({ answer: "a", known: true })).toMatch(/question is required/i);
+    expect(updateErrorOf({ ...validUpdate, answer: "" })).toMatch(/answer is required/i);
+  });
+
+  it("treats a missing topic as an empty topic", () => {
+    expect(validateCardUpdate({ question: "q", answer: "a", known: false })).toEqual({
+      ok: true,
+      card: { question: "q", answer: "a", topic: "", known: false },
+    });
+  });
+
+  it("applies the same length limits", () => {
+    expect(updateErrorOf({ ...validUpdate, question: "q".repeat(201) })).toMatch(/question.*200/i);
   });
 });
 
