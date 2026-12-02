@@ -1,0 +1,28 @@
+import type { Card, NewCard } from "../types/types";
+
+// Turns a non-2xx response into an Error carrying the API's { error } message.
+async function failure(response: Response): Promise<Error> {
+  try {
+    const body = await response.json();
+    if (typeof body?.error === "string") return new Error(body.error);
+  } catch {
+    // not JSON: fall through to the generic message
+  }
+  return new Error(`Request failed (${response.status})`);
+}
+
+export async function fetchCards(url: string): Promise<Card[]> {
+  const response = await fetch(url);
+  if (!response.ok) throw await failure(response);
+  return response.json();
+}
+
+export async function createCard(card: NewCard): Promise<Card> {
+  const response = await fetch("/api/cards", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(card),
+  });
+  if (!response.ok) throw await failure(response);
+  return response.json();
+}
