@@ -1,17 +1,39 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { SWRConfig } from "swr";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Sidebar from "./Sidebar";
+
+function stubCards(known: boolean[]) {
+  const cards = known.map((isKnown, index) => ({
+    id: String(index),
+    question: `Q${index}`,
+    answer: `A${index}`,
+    topic: "",
+    known: isKnown,
+  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(cards), { status: 200, headers: { "Content-Type": "application/json" } }),
+    ),
+  );
+}
 
 function renderSidebar(path = "/new", onLogout = vi.fn()) {
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Sidebar onLogout={onLogout} />
-    </MemoryRouter>,
+    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+      <MemoryRouter initialEntries={[path]}>
+        <Sidebar onLogout={onLogout} />
+      </MemoryRouter>
+    </SWRConfig>,
   );
   return onLogout;
 }
+
+beforeEach(() => stubCards([]));
+afterEach(() => vi.unstubAllGlobals());
 
 describe("Sidebar", () => {
   it("links to every page", () => {
@@ -38,5 +60,18 @@ describe("Sidebar", () => {
     const onLogout = renderSidebar();
     await userEvent.click(screen.getByRole("button", { name: /log out/i }));
     expect(onLogout).toHaveBeenCalledOnce();
+  });
+
+  it("shows how many cards are in Learning and Mastered", async () => {
+    stubCards([true, false, false]);
+    renderSidebar();
+    expect((await screen.findByRole("link", { name: /learning/i })).textContent).toMatch(/2/);
+    expect(screen.getByRole("link", { name: /mastered/i }).textContent).toMatch(/1/);
+  });
+
+  it("shows no counts while the cards are not loaded", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    renderSidebar();
+    expect(screen.getByRole("link", { name: /learning/i }).textContent).toBe("Learning");
   });
 });

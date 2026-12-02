@@ -1,16 +1,22 @@
 import { NavLink } from "react-router";
+import { useCards } from "../hooks/useCards";
+import { cardStats } from "../lib/cardStats";
 
 type Props = { onLogout: () => void };
 
-const links = [
-  { to: "/new", label: "New cards" },
-  { to: "/learning", label: "Learning" },
-  { to: "/mastered", label: "Mastered" },
-  { to: "/progress", label: "Progress" },
-  { to: "/profile", label: "Profile" },
-];
-
 function Sidebar({ onLogout }: Props) {
+  const { data: cards } = useCards();
+  // No counts until the cards are loaded.
+  const stats = cards ? cardStats(cards) : null;
+
+  const links = [
+    { to: "/new", label: "New cards", count: null },
+    { to: "/learning", label: "Learning", count: stats?.learning ?? null },
+    { to: "/mastered", label: "Mastered", count: stats?.mastered ?? null },
+    { to: "/progress", label: "Progress", count: null },
+    { to: "/profile", label: "Profile", count: null },
+  ];
+
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -25,6 +31,7 @@ function Sidebar({ onLogout }: Props) {
         {links.map((link) => (
           <NavLink key={link.to} to={link.to} className="sidebar-link">
             {link.label}
+            {link.count !== null && <span className="sidebar-count">{link.count}</span>}
           </NavLink>
         ))}
       </nav>

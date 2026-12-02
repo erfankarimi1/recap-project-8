@@ -271,7 +271,24 @@
   gap: 4px;
 }
 
+.sidebar-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+}
+
 .sidebar-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 10px 12px;
   font-size: 15px;
   font-weight: 500;
@@ -397,6 +414,7 @@
   .sidebar-link {
     white-space: nowrap;
     padding: 8px 12px;
+    flex-shrink: 0;
   }
 
   .sidebar-logout {
