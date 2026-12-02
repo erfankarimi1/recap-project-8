@@ -456,3 +456,43 @@
     border-color: #7a271a;
   }
 }
+
+/* Card list states */
+.list-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  text-align: left;
+}
+
+.list-error p {
+  margin: 0;
+}
+
+.list-error .btn-secondary {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: inherit;
+  border-color: currentColor;
+}
+
+.empty-state {
+  padding: 32px 18px;
+  text-align: center;
+  background: var(--social-bg);
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+.empty-title {
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--text-h);
+}
