@@ -1,15 +1,18 @@
 import './App.css';
 import {authClient} from "./components/auth-client";
 import {useEffect, useState} from "react";
-import {useSWRConfig} from "swr";
-import CardForm from "./components/CardForm";
-import CardList, {CARDS_KEY} from "./components/CardList";
+import {Navigate, Route, Routes} from "react-router";
+import Sidebar from "./components/Sidebar";
+import NewCardsPage from "./pages/NewCardsPage";
+import LearningPage from "./pages/LearningPage";
+import MasteredPage from "./pages/MasteredPage";
+import ProgressPage from "./pages/ProgressPage";
+import ProfilePage from "./pages/ProfilePage";
 import type { Me } from "./types/types";
 
 function App() {
   const [me, setMe] = useState<Me | null>(null);
   const {data: session, isPending, error} = authClient.useSession();
-  const {mutate} = useSWRConfig();
 
   const userId = session?.user.id;
 
@@ -69,22 +72,17 @@ function App() {
   }
 
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1 className="app-title">FlashCards</h1>
-        <div className="app-user">
-          {session.user.image && <img className="avatar-sm" src={session.user.image} alt="" />}
-          <span className="username">{session.user.name}</span>
-          {me && <span className="joined">since {new Date(me.createdAt).toLocaleDateString()}</span>}
-          <button className="btn-secondary" onClick={logout}>Log out</button>
-        </div>
-      </header>
-      <main className="app-main">
-        <CardForm onCreated={() => mutate(CARDS_KEY)} />
-        <section>
-          <h2>Your cards</h2>
-          <CardList />
-        </section>
+    <div className="shell">
+      <Sidebar onLogout={logout} />
+      <main className="content">
+        <Routes>
+          <Route path="/new" element={<NewCardsPage />} />
+          <Route path="/learning" element={<LearningPage />} />
+          <Route path="/mastered" element={<MasteredPage />} />
+          <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/profile" element={<ProfilePage user={session.user} me={me} />} />
+          <Route path="*" element={<Navigate to="/new" replace />} />
+        </Routes>
       </main>
     </div>
   );
