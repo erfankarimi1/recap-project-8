@@ -72,6 +72,33 @@ describe("GET /api/cards", () => {
   });
 });
 
+describe("GET /api/cards for two users", () => {
+  it("gives each user only their own cards, and an empty list when they have none", async () => {
+    const cardsByUser: Record<string, unknown[]> = {
+      "user-1": [saved],
+      "user-2": [],
+    };
+    vi.spyOn(CardModel, "find").mockImplementation(((filter: { userId: string }) => ({
+      sort: vi.fn().mockResolvedValue(cardsByUser[filter.userId]),
+    })) as never);
+
+    loggedInAs("user-1");
+    const first = await request(app).get("/api/cards");
+    vi.restoreAllMocks();
+
+    vi.spyOn(CardModel, "find").mockImplementation(((filter: { userId: string }) => ({
+      sort: vi.fn().mockResolvedValue(cardsByUser[filter.userId]),
+    })) as never);
+    loggedInAs("user-2");
+    const second = await request(app).get("/api/cards");
+
+    expect(first.body).toHaveLength(1);
+    expect(first.body[0].id).toBe("c1");
+    expect(second.status).toBe(200);
+    expect(second.body).toEqual([]);
+  });
+});
+
 describe("cards API (ticket 7)", () => {
   it.todo("answers 404 for the card of another user");
 });
