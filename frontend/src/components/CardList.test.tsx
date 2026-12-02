@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SWRConfig } from "swr";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -57,5 +57,24 @@ describe("CardList", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(401, { error: "Not logged in" })));
     renderList();
     expect((await screen.findByRole("alert")).textContent).toMatch(/not logged in/i);
+  });
+
+  it("refreshes the list with the new values after a card is changed", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, [card])) // first load
+      .mockResolvedValueOnce(json(200, { ...card, known: true })) // the PUT
+      .mockResolvedValueOnce(json(200, [{ ...card, known: true }])); // reload after the PUT
+    vi.stubGlobal("fetch", fetchMock);
+    renderList();
+
+    const checkbox = (await screen.findByRole("checkbox", { name: /known/i })) as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+    await userEvent.click(checkbox);
+
+    await waitFor(() => {
+      expect((screen.getByRole("checkbox", { name: /known/i }) as HTMLInputElement).checked).toBe(true);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

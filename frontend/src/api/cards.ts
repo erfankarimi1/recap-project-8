@@ -26,3 +26,14 @@ export async function createCard(card: NewCard): Promise<Card> {
   if (!response.ok) throw await failure(response);
   return response.json();
 }
+
+// PUT replaces all four fields, so a "known" checkbox sends the current text too.
+export async function updateCard(id: string, card: Omit<Card, "id">): Promise<Card> {
+  const response = await fetch(`/api/cards/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(card),
+  });
+  if (!response.ok) throw await failure(response);
+  return response.json();
+}

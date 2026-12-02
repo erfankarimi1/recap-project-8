@@ -1,4 +1,4 @@
-import type { Result } from "../types.js";
+import type { Result, UpdateResult } from "../types.js";
 
 const MAX_QUESTION = 200;
 const MAX_ANSWER = 500;
@@ -36,4 +36,17 @@ export function validateCard(body: unknown): Result {
     ok: true,
     card: { question: question.trim(), answer: answer.trim(), topic: cleanTopic },
   };
+}
+
+// PUT replaces every field, so `known` must be a real boolean on top of the card checks.
+export function validateCardUpdate(body: unknown): UpdateResult {
+  const result = validateCard(body);
+  if (!result.ok) return result;
+
+  const { known } = body as Record<string, unknown>;
+  if (typeof known !== "boolean") {
+    return { ok: false, error: "Known must be true or false" };
+  }
+
+  return { ok: true, card: { ...result.card, known } };
 }

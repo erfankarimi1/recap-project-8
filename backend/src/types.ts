@@ -13,3 +13,6 @@ export type ValidCard = {
 }
 export type Result =  {ok: true; card: ValidCard;} | { ok: false; error: string}
 
+export type ValidCardUpdate = ValidCard & { known: boolean };
+export type UpdateResult = { ok: true; card: ValidCardUpdate } | { ok: false; error: string };
+
