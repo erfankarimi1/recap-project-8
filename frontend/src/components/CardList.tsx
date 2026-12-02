@@ -1,5 +1,6 @@
 import useSWR from "swr";
 import { fetchCards } from "../api/cards";
+import CardItem from "./CardItem";
 import type { Card } from "../types/types";
 
 export const CARDS_KEY = "/api/cards";
@@ -36,11 +37,7 @@ function CardList() {
   return (
     <ul className="card-list">
       {cards.map((card) => (
-        <li className="card-item" key={card.id}>
-          <p className="card-question">{card.question}</p>
-          <p className="card-answer">{card.answer}</p>
-          {card.topic && <span className="card-topic">{card.topic}</span>}
-        </li>
+        <CardItem key={card.id} card={card} onChanged={() => mutate()} />
       ))}
     </ul>
   );
