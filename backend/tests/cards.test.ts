@@ -99,6 +99,82 @@ describe("GET /api/cards for two users", () => {
   });
 });
 
+describe("PUT /api/cards/:id", () => {
+  const id = "6740c1f0a1b2c3d4e5f60718";
+  const body = { question: "New Q", answer: "New A", topic: "js", known: true };
+
+  it("replaces the card of the logged-in user and answers 200", async () => {
+    loggedInAs("user-1");
+    const update = vi
+      .spyOn(CardModel, "findOneAndUpdate")
+      .mockResolvedValue({ ...saved, ...body } as never);
+
+    const response = await request(app).put(`/api/cards/${id}`).send(body);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ id: "c1", question: "New Q", answer: "New A", topic: "js", known: true });
+    expect(update).toHaveBeenCalledWith({ _id: id, userId: "user-1" }, body, expect.anything());
+  });
+
+  it("treats a missing topic as an empty topic", async () => {
+    loggedInAs("user-1");
+    const update = vi
+      .spyOn(CardModel, "findOneAndUpdate")
+      .mockResolvedValue({ ...saved, topic: "" } as never);
+
+    await request(app).put(`/api/cards/${id}`).send({ question: "Q", answer: "A", known: false });
+
+    expect(update).toHaveBeenCalledWith(
+      { _id: id, userId: "user-1" },
+      { question: "Q", answer: "A", topic: "", known: false },
+      expect.anything(),
+    );
+  });
+
+  it.each([
+    ["an empty question", { ...body, question: "  " }, "Question is required"],
+    ["a missing question", { answer: "A", known: true }, "Question is required"],
+    ["a known value that is not a boolean", { ...body, known: "yes" }, "Known must be true or false"],
+    ["a missing known", { question: "Q", answer: "A" }, "Known must be true or false"],
+  ])("answers 400 and changes nothing for %s", async (_name, payload, message) => {
+    loggedInAs("user-1");
+    const update = vi.spyOn(CardModel, "findOneAndUpdate");
+
+    const response = await request(app).put(`/api/cards/${id}`).send(payload);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: message });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 when the card does not exist or belongs to another user", async () => {
+    loggedInAs("user-1");
+    // the query includes the owner, so another user's card is simply not found
+    vi.spyOn(CardModel, "findOneAndUpdate").mockResolvedValue(null as never);
+
+    const response = await request(app).put(`/api/cards/${id}`).send(body);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: "Card not found" });
+  });
+
+  it("answers 404 for an id that is not valid, without querying the database", async () => {
+    loggedInAs("user-1");
+    const update = vi.spyOn(CardModel, "findOneAndUpdate");
+
+    const response = await request(app).put("/api/cards/not-an-id").send(body);
+
+    expect(response.status).toBe(404);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("answers 401 without a login", async () => {
+    vi.spyOn(auth.api, "getSession").mockResolvedValue(null);
+    const response = await request(app).put(`/api/cards/${id}`).send(body);
+    expect(response.status).toBe(401);
+  });
+});
+
 describe("cards API (ticket 7)", () => {
   it.todo("answers 404 for the card of another user");
 });

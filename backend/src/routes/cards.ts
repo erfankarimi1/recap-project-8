@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { validateCard } from "../lib/validateCard.js";
+import { isValidObjectId } from "mongoose";
+import { validateCard, validateCardUpdate } from "../lib/validateCard.js";
 import { toCard } from "../lib/toCard.js";
 import { CardModel } from "../models/Card.js";
 
@@ -21,6 +22,34 @@ cardsRouter.post("/", async (request, response) => {
 
   const card = await CardModel.create({ ...result.card, userId: response.locals.userId });
   response.status(201).json(toCard(card));
+});
+
+// PUT /api/cards/:id: replaces question, answer, topic and known.
+// Unknown, invalid or foreign ids are all a 404 (never 403), so ids of others do not leak.
+cardsRouter.put("/:id", async (request, response) => {
+  const id = String(request.params.id);
+  if (!isValidObjectId(id)) {
+    response.status(404).json({ error: "Card not found" });
+    return;
+  }
+
+  const result = validateCardUpdate(request.body);
+  if (!result.ok) {
+    response.status(400).json({ error: result.error });
+    return;
+  }
+
+  const card = await CardModel.findOneAndUpdate(
+    { _id: id, userId: response.locals.userId },
+    result.card,
+    { new: true, runValidators: true },
+  );
+  if (!card) {
+    response.status(404).json({ error: "Card not found" });
+    return;
+  }
+
+  response.json(toCard(card));
 });
 
 export { cardsRouter as cards };
