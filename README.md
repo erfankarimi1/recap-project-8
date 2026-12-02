@@ -128,7 +128,11 @@ cd backend && npm test    # Vitest + Supertest, runs once
 cd frontend && npm test   # Vitest + Testing Library, runs once
 ```
 
-Tests must not depend on `.env` or write to the real database.
+Tests must not depend on `.env` or write to the real database:
+
+- **Backend:** the login session is stubbed with `vi.spyOn(auth.api, "getSession")`, so a test can be "logged in as" any user. The `Card` model is stubbed too; `backend/tests/helpers/fakeCards.ts` is a small in-memory fake used to prove that one user cannot reach another user's card (404).
+- **Frontend:** `fetch` is stubbed, so no backend is needed.
+- The five required tests, and how each was shown to fail when its behavior is broken, are in [`doc/planning/required-tests-audit.md`](doc/planning/required-tests-audit.md).
 
 ## Tickets
 
