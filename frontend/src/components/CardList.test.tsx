@@ -131,3 +131,24 @@ describe("CardList filters", () => {
     expect(screen.queryByText("Still learning this")).toBeNull();
   });
 });
+
+describe("CardList delete", () => {
+  it("removes a card from the list after it is deleted", async () => {
+    const other = { ...card, id: "2", question: "Another card" };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, [card, other])) // first load
+      .mockResolvedValueOnce(new Response(null, { status: 204 })) // the DELETE
+      .mockResolvedValueOnce(json(200, [other])); // reload after the DELETE
+    vi.stubGlobal("fetch", fetchMock);
+    renderList();
+
+    expect(await screen.findByText("What is CORS?")).toBeTruthy();
+    await userEvent.click(screen.getAllByRole("button", { name: /^delete$/i })[0]);
+    await userEvent.click(screen.getByRole("button", { name: /yes, delete/i }));
+
+    await waitFor(() => expect(screen.queryByText("What is CORS?")).toBeNull());
+    expect(screen.getByText("Another card")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});

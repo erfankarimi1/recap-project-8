@@ -175,6 +175,52 @@ describe("PUT /api/cards/:id", () => {
   });
 });
 
+describe("DELETE /api/cards/:id", () => {
+  const id = "6740c1f0a1b2c3d4e5f60718";
+
+  it("deletes the card of the logged-in user and answers 204 without a body", async () => {
+    loggedInAs("user-1");
+    const remove = vi.spyOn(CardModel, "findOneAndDelete").mockResolvedValue(saved as never);
+
+    const response = await request(app).delete(`/api/cards/${id}`);
+
+    expect(response.status).toBe(204);
+    expect(response.text).toBe("");
+    // the owner is part of the query, so another user's card is never matched
+    expect(remove).toHaveBeenCalledWith({ _id: id, userId: "user-1" });
+  });
+
+  it("answers 404 when the card does not exist or belongs to another user", async () => {
+    loggedInAs("user-1");
+    vi.spyOn(CardModel, "findOneAndDelete").mockResolvedValue(null as never);
+
+    const response = await request(app).delete(`/api/cards/${id}`);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: "Card not found" });
+  });
+
+  it("answers 404 for an id that is not valid, without querying the database", async () => {
+    loggedInAs("user-1");
+    const remove = vi.spyOn(CardModel, "findOneAndDelete");
+
+    const response = await request(app).delete("/api/cards/not-an-id");
+
+    expect(response.status).toBe(404);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("answers 401 without a login and deletes nothing", async () => {
+    vi.spyOn(auth.api, "getSession").mockResolvedValue(null);
+    const remove = vi.spyOn(CardModel, "findOneAndDelete");
+
+    const response = await request(app).delete(`/api/cards/${id}`);
+
+    expect(response.status).toBe(401);
+    expect(remove).not.toHaveBeenCalled();
+  });
+});
+
 describe("cards API (ticket 7)", () => {
   it.todo("answers 404 for the card of another user");
 });

@@ -52,4 +52,21 @@ cardsRouter.put("/:id", async (request, response) => {
   response.json(toCard(card));
 });
 
+// DELETE /api/cards/:id: 204 without a body. Unknown, invalid or foreign ids are a 404.
+cardsRouter.delete("/:id", async (request, response) => {
+  const id = String(request.params.id);
+  if (!isValidObjectId(id)) {
+    response.status(404).json({ error: "Card not found" });
+    return;
+  }
+
+  const card = await CardModel.findOneAndDelete({ _id: id, userId: response.locals.userId });
+  if (!card) {
+    response.status(404).json({ error: "Card not found" });
+    return;
+  }
+
+  response.status(204).send();
+});
+
 export { cardsRouter as cards };
